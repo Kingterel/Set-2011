@@ -11,23 +11,25 @@ import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 
 const App = () => {
-  const [members, setMembers] = useState([]); // Store members here
+  const [members, setMembers] = useState([]);
 
   return (
     <Router>
-      <Navbar />
-      <div className="min-h-screen bg-gray-100 text-gray-900">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/loans" element={<LoansPage />} />
-          <Route path="/exco" element={<ExcoPage />} />
-          <Route path="/financial-reports" element={<FinancialReports />} />
-          <Route path="/admin" element={<AdminPanel setMembers={setMembers} />} />
-          <Route path="/members" element={<MembershipPage members={members} />} />
-        </Routes>
+      <div className="min-h-screen bg-transparent text-slate-800">
+        <Navbar />
+        <main className="pt-20">
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/loans" element={<LoansPage />} />
+            <Route path="/exco" element={<ExcoPage />} />
+            <Route path="/financial-reports" element={<FinancialReports />} />
+            <Route path="/admin" element={<AdminPanel setMembers={setMembers} />} />
+            <Route path="/members" element={<MembershipPage members={members} />} />
+          </Routes>
+        </main>
+        <Footer />
       </div>
-      <Footer />
     </Router>
   );
 };

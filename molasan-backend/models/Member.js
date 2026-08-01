@@ -8,8 +8,9 @@ const MemberSchema = new mongoose.Schema({
     occupation: { type: String, required: true },
     maritalStatus: { type: String, required: true },
     gender: { type: String, required: true },
-    photo: { type: String }, // Store image filename
-
+    location: { type: String, default: "" },
+    graduationYear: { type: String, default: "" },
+    photo: { type: String },
 });
 
 module.exports = mongoose.model("Member", MemberSchema);

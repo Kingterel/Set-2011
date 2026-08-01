@@ -1,10 +1,8 @@
-import React, { useState, useEffect, lazy, Suspense } from "react";
+﻿import React, { useState, useEffect, lazy, Suspense } from "react";
 import axios from "axios";
 import { FaUser, FaMoneyBill, FaCalendarAlt, FaUsersCog } from "react-icons/fa";
 
-// Lazy loading components to improve performance
 const LoanManagement = lazy(() => import("./LoanManagement"));
-const MembershipManagement = lazy(() => import("./MembershipManagement"));
 const EventManagement = lazy(() => import("./EventManagement"));
 const ManageExecutives = lazy(() => import("./ManageExecutives"));
 
@@ -23,33 +21,6 @@ const AdminPage = () => {
     photo: null,
   });
 
-  // const handleInputChange = (e) => {
-  //   const { name, value } = e.target;
-  //   setFormData({ ...formData, [name]: value });
-  // };
-
-  const handleFileChange = (e) => {
-    setFormData({ ...formData, profilePicture: e.target.files[0] });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    try {
-      const formDataToSend = new FormData();
-      Object.keys(formData).forEach((key) => {
-        formDataToSend.append(key, formData[key]);
-      });
-
-      // const response = await axios.post("http://localhost:5000/members", formDataToSend, {
-      //   headers: { "Content-Type": "multipart/form-data" },
-      // });
-
-      alert("Member Registered Successfully!");
-      console.log(response.data);
-    } catch (error) {
-      console.error("Error registering member:", error.response?.data || error.message);
-    }
-  };
   useEffect(() => {
     setTimeout(() => {
       setActivities([
@@ -74,20 +45,17 @@ const AdminPage = () => {
     setNewMember({ ...newMember, [name]: type === "file" ? e.target.files[0] : value });
   };
 
-
-
   const handleRegisterMember = async () => {
     try {
-      newMember.dob = new Date(newMember.dob);
+      const memberData = { ...newMember, dob: new Date(newMember.dob) };
       const formData = new FormData();
-      Object.keys(newMember).forEach((key) => formData.append(key, newMember[key]));
+      Object.keys(memberData).forEach((key) => formData.append(key, memberData[key]));
 
-      const response = await axios.post("http://localhost:5000/api/members", formData, {
+      await axios.post("http://localhost:5000/api/members", formData, {
         headers: { "Content-Type": "multipart/form-data" },
       });
       alert("Member registered successfully!");
       setNewMember({ fullName: "", dob: "", phone: "", email: "", occupation: "", maritalStatus: "", gender: "", photo: null });
-
     } catch (error) {
       console.error("Error registering member:", error);
       alert("Failed to register member");
@@ -95,92 +63,95 @@ const AdminPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 p-8 m-20">
-      <h1 className="text-4xl font-bold text-green-800 mb-8 text-center">Admin Panel</h1>
+    <div className="min-h-screen px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl rounded-[2rem] border border-slate-200 bg-white/70 p-6 shadow-[0_20px_80px_-20px_rgba(15,23,42,0.25)] backdrop-blur-xl md:p-8 lg:p-10">
+        <div className="mb-8">
+          <p className="text-sm font-semibold uppercase tracking-[0.3em] text-emerald-600">Administration</p>
+          <h1 className="text-3xl font-black text-slate-900 sm:text-4xl">Admin control center</h1>
+          <p className="mt-2 text-slate-600">Manage members, loans, events, and leadership with a cleaner workflow.</p>
+        </div>
 
-      {/* Action Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        {[
-          { title: "Manage Members", icon: <FaUser size={30} />, color: "bg-blue-500" },
-          { title: "Manage Loans", icon: <FaMoneyBill size={30} />, color: "bg-green-500" },
-          { title: "Manage Events", icon: <FaCalendarAlt size={30} />, color: "bg-yellow-500" },
-          { title: "Manage Executives", icon: <FaUsersCog size={30} />, color: "bg-red-500" },
-        ].map((item, index) => (
-          <div
-            key={index}
-            className={`flex items-center justify-between p-6 text-white ${item.color} rounded-lg shadow-md hover:shadow-lg transition-transform transform hover:scale-105 cursor-pointer`}
-            onClick={() => handleActionClick(item.title)}
-          >
-            <span className="text-2xl font-semibold">{item.title}</span>
-            {item.icon}
-          </div>
-        ))}
-      </div>
-
-      <Suspense fallback={<p className="text-center text-green-500 font-semibold">Loading...</p>}>
-        {loading && <p className="text-center text-green-500 font-semibold">Loading...</p>}
-        {!loading && activeSection === "members" && (
-          <div className="bg-white p-8 rounded-2xl shadow-xl max-w-2xl mx-auto">
-            <h2 className="text-3xl font-bold text-green-700 mb-6 text-center">Register New Member</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <input type="text" name="fullName" placeholder="Full Name" onChange={handleInputChange} className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none" />
-              <input type="date" name="dob" onChange={handleInputChange} className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none" />
-              <input type="tel" name="phone" placeholder="Phone Number" onChange={handleInputChange} className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none" />
-              <input type="email" name="email" placeholder="Email" onChange={handleInputChange} className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none" />
-
-              <select name="occupation" onChange={handleInputChange} className="w-full p-3 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:outline-none">
-                <option value="">Select Occupation</option>
-                <option value="Engineer">Engineer</option>
-                <option value="Doctor">Doctor</option>
-                <option value="Teacher">Teacher</option>
-                <option value="Businessperson">Businessperson</option>
-                <option value="Student">Student</option>
-                <option value="Others">Others</option>
-              </select>
-
-              <select name="maritalStatus" onChange={handleInputChange} className="w-full p-3 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:outline-none">
-                <option value="">Select Marital Status</option>
-                <option value="Single">Single</option>
-                <option value="Married">Married</option>
-                <option value="Divorced">Divorced</option>
-                <option value="Widowed">Widowed</option>
-              </select>
-
-              <select name="gender" onChange={handleInputChange} className="w-full p-3 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:outline-none">
-                <option value="">Select Gender</option>
-                <option value="Male">Male</option>
-                <option value="Female">Female</option>
-                <option value="Other">Other</option>
-              </select>
-
-              <input type="file" name="photo" accept="image/*" onChange={handleInputChange} className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none" />
-            </div>
-
-            <button onClick={handleRegisterMember} className="mt-6 w-full bg-green-600 text-white py-3 rounded-lg text-lg font-semibold hover:bg-green-700 transition duration-300">
-              Register Member
+        <div className="mb-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {[
+            { title: "Manage Members", icon: <FaUser size={24} />, accent: "from-sky-500 to-cyan-600" },
+            { title: "Manage Loans", icon: <FaMoneyBill size={24} />, accent: "from-emerald-500 to-green-600" },
+            { title: "Manage Events", icon: <FaCalendarAlt size={24} />, accent: "from-amber-500 to-orange-600" },
+            { title: "Manage Executives", icon: <FaUsersCog size={24} />, accent: "from-violet-500 to-fuchsia-600" },
+          ].map((item) => (
+            <button
+              key={item.title}
+              className="flex items-center justify-between rounded-[1.25rem] border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+              onClick={() => handleActionClick(item.title)}
+            >
+              <span className="text-lg font-semibold text-slate-900">{item.title}</span>
+              <div className={`rounded-2xl bg-gradient-to-br ${item.accent} p-3 text-white`}>{item.icon}</div>
             </button>
-          </div>
+          ))}
+        </div>
 
-        )}
-        {!loading && activeSection === "loans" && <LoanManagement />}
-        {!loading && activeSection === "events" && <EventManagement />}
-        {!loading && activeSection === "executives" && <ManageExecutives />}
-      </Suspense>
+        <Suspense fallback={<div className="rounded-[1.25rem] border border-slate-200 bg-white p-6 text-center text-slate-600">Loading section...</div>}>
+          {loading && <div className="rounded-[1.25rem] border border-slate-200 bg-white p-6 text-center text-slate-600">Loading...</div>}
+          {!loading && activeSection === "members" && (
+            <div className="mx-auto max-w-2xl rounded-[1.5rem] border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="text-2xl font-semibold text-slate-900">Register new member</h2>
+              <div className="mt-6 grid gap-4 md:grid-cols-2">
+                <input type="text" name="fullName" placeholder="Full Name" onChange={handleInputChange} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 outline-none focus:border-emerald-400" />
+                <input type="date" name="dob" onChange={handleInputChange} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 outline-none focus:border-emerald-400" />
+                <input type="tel" name="phone" placeholder="Phone Number" onChange={handleInputChange} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 outline-none focus:border-emerald-400" />
+                <input type="email" name="email" placeholder="Email" onChange={handleInputChange} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 outline-none focus:border-emerald-400" />
 
-      {/* Recent Activities Section */}
-      <div className="bg-white p-8 rounded-lg shadow-lg">
-        <h2 className="text-2xl font-semibold text-green-700 mb-4">Recent Activities</h2>
-        <ul className="divide-y divide-gray-200">
-          {activities.length === 0 ? (
-            <li className="p-4 text-lg text-gray-500">Loading...</li>
-          ) : (
-            activities.map((activity, index) => (
-              <li key={index} className="p-4 text-lg text-gray-700 hover:bg-gray-100 transition cursor-pointer">
-                {activity}
-              </li>
-            ))
+                <select name="occupation" onChange={handleInputChange} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 outline-none focus:border-emerald-400">
+                  <option value="">Select Occupation</option>
+                  <option value="Software Engineer">Software Engineer</option>
+                  <option value="Teacher">Teacher</option>
+                  <option value="Entrepreneur">Entrepreneur</option>
+                  <option value="Doctor">Doctor</option>
+                  <option value="Administrator">Administrator</option>
+                  <option value="Social Worker">Social Worker</option>
+                  <option value="Student">Student</option>
+                  <option value="Others">Others</option>
+                </select>
+
+                <select name="maritalStatus" onChange={handleInputChange} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 outline-none focus:border-emerald-400">
+                  <option value="">Select Marital Status</option>
+                  <option value="Single">Single</option>
+                  <option value="Married">Married</option>
+                  <option value="Divorced">Divorced</option>
+                  <option value="Widowed">Widowed</option>
+                </select>
+
+                <select name="gender" onChange={handleInputChange} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 outline-none focus:border-emerald-400">
+                  <option value="">Select Gender</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+
+                <input type="file" name="photo" accept="image/*" onChange={handleInputChange} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 outline-none focus:border-emerald-400" />
+              </div>
+
+              <button onClick={handleRegisterMember} className="mt-6 w-full rounded-2xl bg-emerald-600 px-4 py-3 font-semibold text-white transition hover:bg-emerald-700">
+                Register member
+              </button>
+            </div>
           )}
-        </ul>
+          {!loading && activeSection === "loans" && <LoanManagement />}
+          {!loading && activeSection === "events" && <EventManagement />}
+          {!loading && activeSection === "executives" && <ManageExecutives />}
+        </Suspense>
+
+        <div className="mt-8 rounded-[1.5rem] border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-xl font-semibold text-slate-900">Recent activities</h2>
+          <ul className="mt-4 divide-y divide-slate-100">
+            {activities.length === 0 ? (
+              <li className="py-4 text-slate-500">Loading...</li>
+            ) : (
+              activities.map((activity, index) => (
+                <li key={index} className="py-4 text-slate-700">{activity}</li>
+              ))
+            )}
+          </ul>
+        </div>
       </div>
     </div>
   );

@@ -1,70 +1,60 @@
 import React, { useState, useEffect } from "react";
+import axios from "axios";
 
 const ManageExecutives = () => {
     const [executives, setExecutives] = useState([]);
-    const [newExecutive, setNewExecutive] = useState({ name: "", position: "", tenure: "" });
+    const [newExecutive, setNewExecutive] = useState({ name: "", position: "", bio: "", contact: "", tenure: "" });
 
     useEffect(() => {
-        fetch("http://localhost:5000/executives")
-            .then((res) => res.json())
-            .then((data) => setExecutives(data))
-            .catch((err) => console.error("Error fetching executives:", err));
+        axios.get("http://localhost:5000/api/executives").then((response) => setExecutives(response.data)).catch((error) => console.error("Error fetching executives:", error));
     }, []);
 
-    const handleChange = (e) => {
-        setNewExecutive({ ...newExecutive, [e.target.name]: e.target.value });
+    const handleChange = (event) => {
+        setNewExecutive({ ...newExecutive, [event.target.name]: event.target.value });
     };
 
-    const handleAddExecutive = () => {
-        fetch("http://localhost:5000/executives", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(newExecutive),
-        })
-            .then((res) => res.json())
-            .then((data) => setExecutives([...executives, data]))
-            .catch((err) => console.error("Error adding executive:", err));
+    const handleAddExecutive = async () => {
+        try {
+            const response = await axios.post("http://localhost:5000/api/executives", newExecutive);
+            setExecutives([...executives, response.data]);
+            setNewExecutive({ name: "", position: "", bio: "", contact: "", tenure: "" });
+        } catch (error) {
+            console.error(error);
+        }
     };
 
-    const handleDeleteExecutive = (id) => {
-        fetch(`http://localhost:5000/executives/${id}`, { method: "DELETE" })
-            .then(() => setExecutives(executives.filter((exec) => exec.id !== id)))
-            .catch((err) => console.error("Error deleting executive:", err));
+    const handleDeleteExecutive = async (id) => {
+        try {
+            await axios.delete(`http://localhost:5000/api/executives/${id}`);
+            setExecutives(executives.filter((exec) => exec._id !== id));
+        } catch (error) {
+            console.error(error);
+        }
     };
 
     return (
-        <div className="p-6 bg-white shadow-md rounded-lg">
-            <h2 className="text-2xl font-semibold mb-4">Manage Executives</h2>
-
-            <div className="mb-4">
-                <input type="text" name="name" placeholder="Name" value={newExecutive.name} onChange={handleChange} className="p-2 border rounded mr-2" />
-                <input type="text" name="position" placeholder="Position" value={newExecutive.position} onChange={handleChange} className="p-2 border rounded mr-2" />
-                <input type="text" name="tenure" placeholder="Tenure" value={newExecutive.tenure} onChange={handleChange} className="p-2 border rounded mr-2" />
-                <button onClick={handleAddExecutive} className="bg-green-500 text-white px-4 py-2 rounded">Add Executive</button>
+        <div className="rounded-[1.5rem] border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 className="text-2xl font-semibold text-slate-900">Manage executives</h2>
+            <div className="mt-4 grid gap-3 md:grid-cols-2">
+                <input name="name" placeholder="Name" value={newExecutive.name} onChange={handleChange} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" />
+                <input name="position" placeholder="Position" value={newExecutive.position} onChange={handleChange} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" />
+                <input name="tenure" placeholder="Tenure" value={newExecutive.tenure} onChange={handleChange} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" />
+                <input name="contact" placeholder="Contact" value={newExecutive.contact} onChange={handleChange} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" />
+                <textarea name="bio" placeholder="Biography" value={newExecutive.bio} onChange={handleChange} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 md:col-span-2" rows="3" />
+                <button onClick={handleAddExecutive} className="rounded-2xl bg-emerald-600 px-4 py-3 font-semibold text-white md:col-span-2">Add executive</button>
             </div>
 
-            <table className="w-full border-collapse border border-gray-300">
-                <thead>
-                    <tr className="bg-gray-200">
-                        <th className="p-2 border">Name</th>
-                        <th className="p-2 border">Position</th>
-                        <th className="p-2 border">Tenure</th>
-                        <th className="p-2 border">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {executives.map((exec) => (
-                        <tr key={exec.id} className="text-center">
-                            <td className="p-2 border">{exec.name}</td>
-                            <td className="p-2 border">{exec.position}</td>
-                            <td className="p-2 border">{exec.tenure}</td>
-                            <td className="p-2 border">
-                                <button onClick={() => handleDeleteExecutive(exec.id)} className="bg-red-500 text-white px-3 py-1 rounded">Delete</button>
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+            <div className="mt-6 grid gap-4 md:grid-cols-2">
+                {executives.map((exec) => (
+                    <div key={exec._id} className="rounded-[1.25rem] border border-slate-200 bg-slate-50 p-4">
+                        <p className="text-lg font-semibold text-slate-900">{exec.name}</p>
+                        <p className="text-sm font-medium text-emerald-700">{exec.position}</p>
+                        <p className="mt-2 text-sm text-slate-600">{exec.bio}</p>
+                        <p className="mt-2 text-sm text-slate-600">{exec.contact}</p>
+                        <button onClick={() => handleDeleteExecutive(exec._id)} className="mt-4 rounded-full bg-rose-600 px-3 py-2 text-sm font-semibold text-white">Remove</button>
+                    </div>
+                ))}
+            </div>
         </div>
     );
 };

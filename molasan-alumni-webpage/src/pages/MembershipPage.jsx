@@ -1,100 +1,158 @@
 import React, { useState, useEffect } from "react";
-import { FaEnvelope, FaPhone, FaBriefcase, FaVenusMars, FaCalendarAlt } from "react-icons/fa";
+import { FaEnvelope, FaPhone, FaBriefcase, FaVenusMars, FaCalendarAlt, FaMapMarkerAlt, FaGraduationCap } from "react-icons/fa";
 
-const MembershipPage = () => {
-    const [members, setMembers] = useState([]);
+const MembershipPage = ({ members: membersProp = [] }) => {
+    const [members, setMembers] = useState(membersProp);
     const [searchQuery, setSearchQuery] = useState("");
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
 
-    // Fetch members from backend API
     useEffect(() => {
+        if (Array.isArray(membersProp) && membersProp.length > 0 && !searchQuery) {
+            setMembers(membersProp);
+            return;
+        }
+
+        const controller = new AbortController();
+
         const fetchMembers = async () => {
+            setLoading(true);
+            setError("");
+
             try {
-                const response = await fetch("http://localhost:5000/api/members"); // Make sure this matches your backend route
+                const url = searchQuery
+                    ? `http://localhost:5000/api/members/search?q=${encodeURIComponent(searchQuery)}`
+                    : "http://localhost:5000/api/members";
+
+                const response = await fetch(url, { signal: controller.signal });
+                if (!response.ok) {
+                    throw new Error(`Request failed with status ${response.status}`);
+                }
+
                 const data = await response.json();
-                setMembers(data);
+                const normalizedMembers = Array.isArray(data) ? data : data.members || [];
+                setMembers(normalizedMembers);
             } catch (error) {
-                console.error("Error fetching members:", error);
+                if (error.name !== "AbortError") {
+                    console.error("Error fetching members:", error);
+                    setError("Unable to load members right now.");
+                }
+            } finally {
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
             }
         };
 
         fetchMembers();
-    }, []);
 
-    // Filter members based on search query
-    const filteredMembers = members.filter((member) =>
-        member.fullName?.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+        return () => controller.abort();
+    }, [membersProp, searchQuery]);
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-green-50 to-gray-100 p-10 m-10">
-            {/* Page Header */}
-            <h1 className="text-5xl font-extrabold text-green-700 mb-8 text-center">
-                Members of Set 11
-            </h1>
-
-            {/* Search Bar */}
-            <div className="flex justify-center mb-8">
-                <input
-                    type="text"
-                    placeholder="🔍 Search Members..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full md:w-2/3 lg:w-1/2 p-4 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-green-500 shadow-md text-lg"
-                />
-            </div>
-
-            {/* Members Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
-                {filteredMembers.map((member) => (
-                    <div
-                        key={member._id}
-                        className="bg-white p-6 rounded-2xl shadow-lg hover:shadow-xl transform transition duration-300 hover:scale-105 text-center"
-                    >
-                        {/* Profile Picture */}
-                        <div className="flex justify-center">
-                            <img
-                                src={member.photo ? `http://localhost:5000/uploads/${member.photo}` : "/default-avatar.png"} // Adjust based on where images are stored
-                                alt="Profile"
-                                className="w-32 h-32 rounded-full object-cover border-4 border-green-500 shadow-md"
-                            />
-                        </div>
-
-                        {/* Member Name */}
-                        <h2 className="text-2 font-bold text-gray-800 mt-4">{member.fullName}</h2>
-                        <p className="text-green-600 text-lg font-medium">{member.occupation}</p>
-
-                        {/* Member Details */}
-                        {/* Member Details */}
-                        <div className="mt-4 text-gray-700 text-sm space-y-3 w-full md:w-100 lg:w-70 mx-auto">
-                            <p className="flex items-center justify-left space-x-2">
-                                <FaCalendarAlt className="text-green-500" />
-                                <span><strong>DOB:</strong> {new Date(member.dob).toLocaleDateString()}</span>
-                            </p>
-                            <p className="flex items-center justify-left space-x-2">
-                                <FaPhone className="text-green-500" />
-                                <span><strong>Phone:</strong> {member.phone}</span>
-                            </p>
-                            <p className="flex items-center justify-left space-x-2">
-                                <FaEnvelope className="text-green-500" />
-                                <span><strong>Email:</strong> {member.email}</span>
-                            </p>
-                            <p className="flex items-center justify-left space-x-2">
-                                <FaBriefcase className="text-green-500" />
-                                <span><strong>Marital Status:</strong> {member.maritalStatus}</span>
-                            </p>
-                            <p className="flex items-center justify-left space-x-2">
-                                <FaVenusMars className="text-green-500" />
-                                <span><strong>Gender:</strong> {member.gender}</span>
-                            </p>
-                        </div>
+        <div className="min-h-screen bg-[radial-gradient(circle_at_top,_#ecfdf5,_#f8fafc_55%,_#f1f5f9)] px-4 py-8 md:px-8 lg:px-10">
+            <div className="mx-auto max-w-7xl rounded-[2rem] border border-white/70 bg-white/70 p-6 shadow-[0_25px_80px_-25px_rgba(15,23,42,0.35)] backdrop-blur-xl md:p-10">
+                <div className="mb-8 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+                    <div className="max-w-2xl">
+                        <p className="mb-3 inline-flex items-center rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-700">
+                            Alumni Community
+                        </p>
+                        <h1 className="text-4xl font-black tracking-tight text-slate-900 sm:text-5xl">
+                            Meet the people shaping our network
+                        </h1>
+                        <p className="mt-3 text-lg text-slate-600">
+                            Discover members, connect with colleagues, and explore the community behind the movement.
+                        </p>
                     </div>
-                ))}
-            </div>
 
-            {/* No Members Found Message */}
-            {filteredMembers.length === 0 && (
-                <p className="text-center text-gray-500 text-lg mt-8">No members found.</p>
-            )}
+                    <div className="flex w-full max-w-xl items-center rounded-full border border-slate-200 bg-white/90 px-4 py-3 shadow-sm ring-1 ring-slate-100">
+                        <span className="mr-3 text-xl text-emerald-600">🔍</span>
+                        <input
+                            type="text"
+                            placeholder="Search by name, phone, occupation or location..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="w-full bg-transparent text-base outline-none placeholder:text-slate-400"
+                        />
+                    </div>
+                </div>
+
+                {loading && (
+                    <div className="rounded-2xl border border-emerald-100 bg-emerald-50 px-6 py-4 text-center text-emerald-700">
+                        Loading members...
+                    </div>
+                )}
+                {error && (
+                    <div className="rounded-2xl border border-red-200 bg-red-50 px-6 py-4 text-center text-red-600">
+                        {error}
+                    </div>
+                )}
+
+                <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                    {members.map((member) => (
+                        <div
+                            key={member._id}
+                            className="group overflow-hidden rounded-[1.5rem] border border-slate-200 bg-white/90 p-5 shadow-[0_12px_40px_-20px_rgba(15,23,42,0.35)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_45px_-15px_rgba(16,185,129,0.35)]"
+                        >
+                            <div className="flex justify-center">
+                                <div className="rounded-full border-4 border-emerald-500/20 bg-emerald-50 p-1.5">
+                                    <img
+                                        src={member.photo ? `http://localhost:5000/uploads/${member.photo}` : "/default-avatar.png"}
+                                        alt="Profile"
+                                        className="h-28 w-28 rounded-full object-cover"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="mt-4 text-center">
+                                <h2 className="text-xl font-bold text-slate-900">{member.fullName}</h2>
+                                <p className="mt-1 text-sm font-semibold text-emerald-600">{member.occupation || "Member"}</p>
+                            </div>
+
+                            <div className="mt-5 space-y-2.5 text-sm text-slate-600">
+                                <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2">
+                                    <FaCalendarAlt className="text-emerald-500" />
+                                    <span>{member.dob ? new Date(member.dob).toLocaleDateString() : "N/A"}</span>
+                                </div>
+                                <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2">
+                                    <FaPhone className="text-emerald-500" />
+                                    <span>{member.phone || "N/A"}</span>
+                                </div>
+                                <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2">
+                                    <FaEnvelope className="text-emerald-500" />
+                                    <span className="truncate">{member.email || "N/A"}</span>
+                                </div>
+                                <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2">
+                                    <FaBriefcase className="text-emerald-500" />
+                                    <span>{member.maritalStatus || "N/A"}</span>
+                                </div>
+                                <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2">
+                                    <FaVenusMars className="text-emerald-500" />
+                                    <span>{member.gender || "N/A"}</span>
+                                </div>
+                                {member.location && (
+                                    <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2">
+                                        <FaMapMarkerAlt className="text-emerald-500" />
+                                        <span>{member.location}</span>
+                                    </div>
+                                )}
+                                {member.graduationYear && (
+                                    <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2">
+                                        <FaGraduationCap className="text-emerald-500" />
+                                        <span>{member.graduationYear}</span>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
+                {!loading && !error && members.length === 0 && (
+                    <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center text-slate-500">
+                        No members found.
+                    </div>
+                )}
+            </div>
         </div>
     );
 };

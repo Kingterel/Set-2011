@@ -1,126 +1,82 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import axios from "axios";
 import { FaCalendarPlus, FaUpload } from "react-icons/fa";
 
-const EventManagement = ({ onPostEvent }) => {
-    const [eventData, setEventData] = useState({
-        title: "",
-        date: "",
-        time: "",
-        location: "",
-        description: "",
-        image: null,
-    });
-
+const EventManagement = () => {
+    const [events, setEvents] = useState([]);
+    const [eventData, setEventData] = useState({ title: "", date: "", time: "", location: "", description: "", category: "Community" });
     const [imagePreview, setImagePreview] = useState(null);
     const [error, setError] = useState("");
 
-    const handleChange = (e) => {
-        const { name, value, type, files } = e.target;
+    useEffect(() => {
+        axios.get("http://localhost:5000/api/events").then((response) => setEvents(response.data)).catch((error) => console.error(error));
+    }, []);
 
+    const handleChange = (event) => {
+        const { name, value, type, files } = event.target;
         if (type === "file") {
             const file = files[0];
             if (file) {
-                setEventData({ ...eventData, image: file });
-                setImagePreview(URL.createObjectURL(file)); // Generate preview
+                setEventData({ ...eventData, bannerImage: file });
+                setImagePreview(URL.createObjectURL(file));
             }
         } else {
             setEventData({ ...eventData, [name]: value });
         }
     };
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
-
-        // Validation: Ensure all required fields are filled
+    const handleSubmit = async (event) => {
+        event.preventDefault();
         if (!eventData.title || !eventData.date || !eventData.time || !eventData.location || !eventData.description) {
             setError("Please fill in all required fields.");
             return;
         }
-
-        setError(""); // Clear previous errors
-
-        if (onPostEvent) onPostEvent(eventData);
-
-        // Reset form after submission
-        setEventData({ title: "", date: "", time: "", location: "", description: "", image: null });
-        setImagePreview(null);
+        setError("");
+        const formData = new FormData();
+        Object.entries(eventData).forEach(([key, value]) => formData.append(key, value));
+        try {
+            const response = await axios.post("http://localhost:5000/api/events", formData, { headers: { "Content-Type": "multipart/form-data" } });
+            setEvents([response.data, ...events]);
+            setEventData({ title: "", date: "", time: "", location: "", description: "", category: "Community" });
+            setImagePreview(null);
+        } catch (error) {
+            console.error(error);
+        }
     };
 
     return (
-        <div className="max-w-3xl mx-auto p-6 bg-white shadow-lg rounded-xl">
-            <h2 className="text-2xl font-bold text-green-700 flex items-center gap-2">
-                <FaCalendarPlus /> Post an Event
-            </h2>
+        <div className="mx-auto max-w-5xl rounded-[1.5rem] border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 className="flex items-center gap-2 text-2xl font-bold text-emerald-700"><FaCalendarPlus /> Post an event</h2>
+            {error && <p className="mt-2 text-sm text-red-500">{error}</p>}
 
-            {error && <p className="text-red-500 text-sm mt-2">{error}</p>}
-
-            <form onSubmit={handleSubmit} className="mt-4 grid grid-cols-1 gap-4">
-                <input
-                    type="text"
-                    name="title"
-                    placeholder="Event Title"
-                    value={eventData.title}
-                    onChange={handleChange}
-                    className="p-3 border rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-green-500"
-                    required
-                />
-                <div className="grid grid-cols-2 gap-4">
-                    <input
-                        type="date"
-                        name="date"
-                        value={eventData.date}
-                        onChange={handleChange}
-                        className="p-3 border rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-green-500"
-                        required
-                    />
-                    <input
-                        type="time"
-                        name="time"
-                        value={eventData.time}
-                        onChange={handleChange}
-                        className="p-3 border rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-green-500"
-                        required
-                    />
-                </div>
-                <input
-                    type="text"
-                    name="location"
-                    placeholder="Location"
-                    value={eventData.location}
-                    onChange={handleChange}
-                    className="p-3 border rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-green-500"
-                    required
-                />
-                <textarea
-                    name="description"
-                    placeholder="Event Description"
-                    value={eventData.description}
-                    onChange={handleChange}
-                    className="p-3 border rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-green-500"
-                    rows="4"
-                    required
-                ></textarea>
-
-                {/* File Upload with Preview */}
-                <label className="flex items-center gap-2 p-3 border rounded-lg w-full cursor-pointer bg-gray-100 hover:bg-gray-200">
-                    <FaUpload className="text-green-600" />
-                    <span>{eventData.image ? eventData.image.name : "Upload Event Image"}</span>
-                    <input type="file" name="image" accept="image/*" onChange={handleChange} className="hidden" />
-                </label>
-
-                {/* Show image preview if uploaded */}
-                {imagePreview && (
-                    <div className="mt-3 flex justify-center">
-                        <img src={imagePreview} alt="Event Preview" className="w-32 h-32 rounded-lg shadow-md" />
+            <form onSubmit={handleSubmit} className="mt-4 grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
+                <div className="space-y-4">
+                    <input type="text" name="title" placeholder="Event Title" value={eventData.title} onChange={handleChange} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" required />
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <input type="date" name="date" value={eventData.date} onChange={handleChange} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" required />
+                        <input type="time" name="time" value={eventData.time} onChange={handleChange} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" required />
                     </div>
-                )}
-
-                <button
-                    type="submit"
-                    className="w-full py-3 bg-green-600 text-white font-semibold rounded-lg hover:bg-green-700 transition"
-                >
-                    Post Event
-                </button>
+                    <input type="text" name="location" placeholder="Location" value={eventData.location} onChange={handleChange} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" required />
+                    <textarea name="description" placeholder="Event Description" value={eventData.description} onChange={handleChange} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" rows="4" required />
+                    <input type="text" name="category" placeholder="Category" value={eventData.category} onChange={handleChange} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" />
+                    <label className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+                        <FaUpload className="text-emerald-600" />
+                        <span>{eventData.bannerImage ? eventData.bannerImage.name : "Upload banner image"}</span>
+                        <input type="file" name="bannerImage" accept="image/*" onChange={handleChange} className="hidden" />
+                    </label>
+                    <button type="submit" className="w-full rounded-2xl bg-emerald-600 px-4 py-3 font-semibold text-white">Post event</button>
+                </div>
+                <div>
+                    {imagePreview && <img src={imagePreview} alt="Preview" className="h-56 w-full rounded-[1.25rem] object-cover" />}
+                    <div className="mt-4 space-y-3">
+                        {events.map((event) => (
+                            <div key={event._id} className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                                <p className="font-semibold text-slate-900">{event.title}</p>
+                                <p className="text-sm text-slate-600">{event.date} • {event.location}</p>
+                            </div>
+                        ))}
+                    </div>
+                </div>
             </form>
         </div>
     );

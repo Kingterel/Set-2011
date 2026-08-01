@@ -1,91 +1,135 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import { FiUsers, FiDollarSign, FiClipboard } from "react-icons/fi";
+import { FiUsers, FiDollarSign, FiClipboard, FiCalendar, FiBell, FiTrendingUp } from "react-icons/fi";
 
 const Dashboard = () => {
-    // State to store dashboard data
-    const [stats, setStats] = useState({
-        totalMembers: 0,
-        totalContributions: 0,
-        activeLoans: 0,
-        pendingLoans: 0,
-        transactions: [],
+    const [data, setData] = useState({
+        memberCount: 0,
+        donationCount: 0,
+        loanCount: 0,
+        executiveCount: 0,
+        announcementCount: 0,
+        eventCount: 0,
+        donations: [],
+        loans: [],
+        announcements: [],
+        events: [],
+        monthlyDonations: [],
     });
 
     useEffect(() => {
-        // Fetch dashboard data from backend
         axios
-            .get("http://localhost:5000/api/dashboard", { withCredentials: true }) // Adjust the backend URL
-            .then((response) => {
-                setStats(response.data); // Update state with backend data
-            })
-            .catch((error) => {
-                console.error("Error fetching dashboard data:", error);
-            });
+            .get("http://localhost:5000/api/dashboard")
+            .then((response) => setData(response.data))
+            .catch((error) => console.error("Error fetching dashboard data:", error));
     }, []);
 
+    const statCards = [
+        { title: "Total members", value: data.memberCount, subtitle: "Registered alumni", icon: <FiUsers className="text-2xl" />, accent: "from-emerald-500 to-green-600" },
+        { title: "Total donations", value: `₦${(data.donations || []).reduce((sum, item) => sum + (item.amount || 0), 0).toLocaleString()}`, subtitle: `${data.donationCount} contributions`, icon: <FiDollarSign className="text-2xl" />, accent: "from-sky-500 to-cyan-600" },
+        { title: "Active loans", value: `${(data.loans || []).filter((loan) => loan.status === "Approved" || loan.status === "Disbursed").length}`, subtitle: `${(data.loans || []).filter((loan) => loan.status === "Pending").length} pending`, icon: <FiClipboard className="text-2xl" />, accent: "from-violet-500 to-fuchsia-600" },
+        { title: "Executives", value: data.executiveCount, subtitle: "Current officers", icon: <FiTrendingUp className="text-2xl" />, accent: "from-amber-500 to-orange-600" },
+        { title: "Announcements", value: data.announcementCount, subtitle: "Live updates", icon: <FiBell className="text-2xl" />, accent: "from-rose-500 to-pink-600" },
+        { title: "Upcoming events", value: data.eventCount, subtitle: "Community activities", icon: <FiCalendar className="text-2xl" />, accent: "from-slate-700 to-slate-900" },
+    ];
+
     return (
-        <div className="min-h-screen bg-gray-100 p-6 m-18">
-            <h1 className="text-3xl font-bold text-green-700 mb-6">Dashboard</h1>
-
-            {/* Overview Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="bg-white p-6 rounded-lg shadow-md flex items-center space-x-4 border-l-4 border-green-600">
-                    <FiUsers className="text-green-600 text-4xl" />
+        <div className="min-h-screen px-4 py-8 sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-7xl rounded-[2rem] border border-slate-200 bg-white/70 p-6 shadow-[0_20px_80px_-20px_rgba(15,23,42,0.25)] backdrop-blur-xl md:p-8 lg:p-10">
+                <div className="mb-8 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
                     <div>
-                        <h2 className="text-xl font-semibold">Members</h2>
-                        <p className="text-gray-700">Total: {stats.totalMembers}</p>
+                        <p className="text-sm font-semibold uppercase tracking-[0.3em] text-emerald-600">Overview</p>
+                        <h1 className="text-3xl font-black text-slate-900 sm:text-4xl">Community dashboard</h1>
+                    </div>
+                    <div className="rounded-full bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700">Updated from the community records</div>
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    {statCards.map((card) => (
+                        <div key={card.title} className="rounded-[1.5rem] border border-slate-200 bg-slate-50/90 p-5 shadow-sm">
+                            <div className={`inline-flex rounded-2xl bg-gradient-to-br ${card.accent} p-3 text-white`}>{card.icon}</div>
+                            <h2 className="mt-4 text-lg font-semibold text-slate-900">{card.title}</h2>
+                            <p className="mt-2 text-3xl font-black text-slate-900">{card.value}</p>
+                            <p className="mt-1 text-sm text-slate-600">{card.subtitle}</p>
+                        </div>
+                    ))}
+                </div>
+
+                <div className="mt-8 grid gap-6 xl:grid-cols-[1.3fr_0.9fr]">
+                    <div className="rounded-[1.5rem] border border-slate-200 bg-white p-6 shadow-sm">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <h2 className="text-xl font-semibold text-slate-900">Donation trend</h2>
+                                <p className="text-sm text-slate-600">Monthly donation snapshots</p>
+                            </div>
+                        </div>
+                        <div className="mt-5 space-y-3">
+                            {(data.monthlyDonations || []).map((item) => (
+                                <div key={`${item._id.year}-${item._id.month}`} className="rounded-2xl bg-slate-50 px-4 py-3">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-sm font-semibold text-slate-700">{item._id.month}/{item._id.year}</span>
+                                        <span className="text-sm font-semibold text-emerald-700">₦{item.total.toLocaleString()}</span>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="rounded-[1.5rem] border border-slate-200 bg-white p-6 shadow-sm">
+                        <h2 className="text-xl font-semibold text-slate-900">Latest updates</h2>
+                        <div className="mt-4 space-y-3">
+                            {(data.announcements || []).map((item) => (
+                                <div key={item._id} className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                                    <p className="text-sm font-semibold text-slate-900">{item.title}</p>
+                                    <p className="mt-1 text-sm text-slate-600">{item.body}</p>
+                                </div>
+                            ))}
+                        </div>
                     </div>
                 </div>
 
-                <div className="bg-white p-6 rounded-lg shadow-md flex items-center space-x-4 border-l-4 border-green-600">
-                    <FiDollarSign className="text-green-600 text-4xl" />
-                    <div>
-                        <h2 className="text-xl font-semibold">Contributions</h2>
-                        <p className="text-gray-700">This Month: ${stats.totalContributions}</p>
+                <div className="mt-8 grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
+                    <div className="overflow-hidden rounded-[1.5rem] border border-slate-200 bg-white">
+                        <div className="border-b border-slate-200 bg-slate-50 px-5 py-4">
+                            <h2 className="text-xl font-semibold text-slate-900">Recent activity</h2>
+                            <p className="text-sm text-slate-600">Latest donations and loan requests</p>
+                        </div>
+                        <div className="overflow-x-auto">
+                            <table className="min-w-full text-left">
+                                <thead>
+                                    <tr className="bg-slate-900 text-white">
+                                        <th className="p-3">Name</th>
+                                        <th className="p-3">Type</th>
+                                        <th className="p-3">Amount</th>
+                                        <th className="p-3">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {[(data.donations || []).concat(data.loans || []).slice(0, 8)].map((entry, index) => (
+                                        <tr key={entry._id || index} className="border-b border-slate-100 bg-white hover:bg-slate-50">
+                                            <td className="p-3 text-slate-700">{entry.memberName || entry.title || "Community update"}</td>
+                                            <td className="p-3 text-slate-700">{entry.type || entry.status || "Update"}</td>
+                                            <td className="p-3 font-semibold text-slate-900">{entry.amount ? `₦${entry.amount.toLocaleString()}` : entry.date || "—"}</td>
+                                            <td className="p-3 text-slate-600">{entry.status || "Active"}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div className="rounded-[1.5rem] border border-slate-200 bg-white p-6 shadow-sm">
+                        <h2 className="text-xl font-semibold text-slate-900">Live announcements</h2>
+                        <div className="mt-4 space-y-3">
+                            {(data.announcements || []).slice(0, 4).map((item) => (
+                                <div key={item._id} className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                                    <p className="text-sm font-semibold text-slate-900">{item.title}</p>
+                                    <p className="mt-1 text-sm text-slate-600">{item.body}</p>
+                                </div>
+                            ))}
+                        </div>
                     </div>
                 </div>
-
-                <div className="bg-white p-6 rounded-lg shadow-md flex items-center space-x-4 border-l-4 border-green-600">
-                    <FiClipboard className="text-green-600 text-4xl" />
-                    <div>
-                        <h2 className="text-xl font-semibold">Loans</h2>
-                        <p className="text-gray-700">Active: {stats.activeLoans} | Pending: {stats.pendingLoans}</p>
-                    </div>
-                </div>
-            </div>
-
-            {/* Recent Transactions */}
-            <div className="bg-white p-6 rounded-lg shadow-md mt-6">
-                <h2 className="text-2xl font-semibold text-green-700 mb-4">Recent Transactions</h2>
-                <table className="w-full text-left border-collapse">
-                    <thead>
-                        <tr className="bg-green-600 text-white">
-                            <th className="p-3">Member</th>
-                            <th className="p-3">Type</th>
-                            <th className="p-3">Amount</th>
-                            <th className="p-3">Date</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {stats.transactions.length > 0 ? (
-                            stats.transactions.map((transaction, index) => (
-                                <tr key={index} className="border-b">
-                                    <td className="p-3">{transaction.name}</td>
-                                    <td className="p-3">{transaction.type}</td>
-                                    <td className="p-3">${transaction.amount}</td>
-                                    <td className="p-3">{transaction.date}</td>
-                                </tr>
-                            ))
-                        ) : (
-                            <tr>
-                                <td colSpan="4" className="p-3 text-center text-gray-500">
-                                    No recent transactions
-                                </td>
-                            </tr>
-                        )}
-                    </tbody>
-                </table>
             </div>
         </div>
     );
